@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KAFO ذهب — دوران 360° (المستوى 2)</title>
+<link rel="stylesheet" href="gold.css">
+</head>
+<body>
+<div class="top"><div class="brand">KAFO<small>ذهب وألماس</small></div><div class="rate">عيار 21 · <b>27.40</b> د.ب/غ</div></div>
+<nav class="nav"><a href="t1.html">١ استوديو من صورة</a><a href="t2.html" class="on">٢ دوران 360°</a><a href="t3.html">٣ مجسم ثلاثي الأبعاد</a></nav>
+<div class="tier">المستوى 2 · فيديو 10 ثوانٍ على بطاقة كفو الدوّارة ← دوران كامل يمين/يسار + زاويتان أعلى/أسفل</div>
+<div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="badge" id="badge">360° حقيقي</div>
+  <div class="deg" id="deg">0°</div>
+  <div class="hint" id="hint"><span>اسحب يميناً ويساراً للدوران · أعلى وأسفل لتغيير الزاوية</span></div>
+</div>
+<div class="chips" id="chips"></div>
+<div class="info"><h1 id="title">خاتم سوليتير</h1><div class="sub" id="sub"></div></div>
+<div class="facts"><div><b>3.2</b><span>غرام</span></div><div><b>21</b><span>عيار</span></div><div><b id="nfr">72</b><span>لقطة حقيقية</span></div></div>
+<div class="note" id="note"></div>
+<div class="note"><b>ما يفعله التاجر:</b> يضع القطعة على بطاقة كفو الرمادية، يديرها بإصبعه دورة كاملة ويصوّر 10 ثوانٍ، ثم (اختياري) دورة ثانية والهاتف أعلى قليلاً. الباقي تلقائي: اكتشاف الدورة، القص، التوسيط، تصحيح اللون من البطاقة الرمادية، والخلفية الفاخرة.</div>
+<div class="cta"><button>أضف إلى السلة</button></div>
+<script>
+const SETS = [
+  { key: 'phone_ring', label: 'من فيديو الهاتف', title: 'خاتم سوليتير', sub: 'معالجة تلقائية لفيديو هاتف (مقطع تجريبي مُولَّد)', rows: 2, n: 36, base: 'assets/t2/phone_ring/rows/',
+    note: 'المصدر: مقطع هاتف تجريبي (ضوء مصباح دافئ، يد تهتز قليلاً). المعالجة على المعالج العادي بلا كرت شاشة.' },
+  { key: 'cg_ring', label: 'استوديو Blender', title: 'خاتم سوليتير — استوديو', sub: 'لقطات مُصيّرة من مجسم ثلاثي الأبعاد في استوديو Blender', rows: 2, n: 36, base: 'assets/t2/cg_ring/',
+    note: 'المصدر: مجسم ثلاثي الأبعاد صُيّر في استوديو Blender (إضاءة مجوهرات، مخمل أسود، انعكاس). نفس العارض يقبل أي مجموعة لقطات.' },
+];
+let S = SETS[0], frames = [], row = 0, pos = 0, vel = 0, drag = null, lastInput = -1e9, rowAcc = 0;
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), st = document.getElementById('stage');
+function load(set) {
+  S = set; frames = []; row = Math.min(row, set.rows - 1);
+  document.getElementById('title').textContent = set.title; document.getElementById('sub').textContent = set.sub;
+  document.getElementById('note').textContent = set.note; document.getElementById('nfr').textContent = set.rows * set.n;
+  document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.k === set.key));
+  const name = set.key === 'phone_ring' ? (r, i) => `r${r}_${String(i).padStart(3, '0')}.jpg` : (r, i) => `r${r}_${String(i).padStart(3, '0')}.jpg`;
+  for (let r = 0; r < set.rows; r++) { frames[r] = []; for (let i = 0; i < set.n; i++) { const im = new Image(); im.src = set.base + name(r, i); frames[r][i] = im; } }
+  frames[0][0].onload = () => { cv.width = frames[0][0].naturalWidth; cv.height = frames[0][0].naturalHeight; };
+}
+SETS.forEach(s => { const c = document.createElement('button'); c.className = 'chip'; c.dataset.k = s.key; c.textContent = s.label; c.onclick = () => load(s); document.getElementById('chips').appendChild(c); });
+st.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, pos, t: performance.now() }; vel = 0; st.setPointerCapture(e.pointerId); lastInput = performance.now(); });
+st.addEventListener('pointermove', e => {
+  if (!drag) return; const w = st.getBoundingClientRect().width;
+  const np = drag.pos + (e.clientX - drag.x) / w * S.n * 0.9;   // one stage width ~ 90% of a turn
+  vel = (np - pos); pos = np;
+  rowAcc += e.movementY || 0;
+  if (Math.abs(rowAcc) > 40) { row = Math.max(0, Math.min(S.rows - 1, row + (rowAcc > 0 ? 1 : -1))); rowAcc = 0; }
+  lastInput = performance.now(); document.getElementById('hint').style.opacity = 0;
+});
+st.addEventListener('pointerup', () => { drag = null; });
+function tick() {
+  if (!drag) { pos += vel; vel *= 0.92; if (performance.now() - lastInput > 2500) pos += 0.12; }
+  const n = S.n, i = ((Math.round(pos) % n) + n) % n;
+  const im = frames[row] && frames[row][i];
+  if (im && im.complete && im.naturalWidth) { if (cv.width !== im.naturalWidth) { cv.width = im.naturalWidth; cv.height = im.naturalHeight; } ctx.drawImage(im, 0, 0); }
+  document.getElementById('deg').textContent = `${Math.round(i * 360 / n)}° · ${row === 0 ? 'زاوية منخفضة' : 'زاوية عالية'}`;
+  requestAnimationFrame(tick);
+}
+window.__spin = (p, r) => { pos = p; row = r; vel = 0; lastInput = performance.now() + 1e9; };
+load(SETS[0]); requestAnimationFrame(tick);
+</script>
+</body>
+</html>

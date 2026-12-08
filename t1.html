@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KAFO ذهب — استوديو فاخر (المستوى 1)</title>
+<link rel="stylesheet" href="gold.css">
+</head>
+<body>
+<div class="top"><div class="brand">KAFO<small>ذهب وألماس</small></div><div class="rate">عيار 21 · <b>27.40</b> د.ب/غ</div></div>
+<nav class="nav"><a href="t1.html" class="on">١ استوديو من صورة</a><a href="t2.html">٢ دوران 360°</a><a href="t3.html">٣ مجسم ثلاثي الأبعاد</a></nav>
+<div class="tier">المستوى 1 · صورة واحدة من التاجر ← استوديو فاخر + إمالة بالسحب أو بحركة الهاتف</div>
+<div class="stage" id="stage">
+  <canvas id="gl"></canvas>
+  <div class="badge" id="badge">صورة محسّنة تلقائياً</div>
+  <div class="hint" id="hint"><span>اسحب بإصبعك أو أمِل الهاتف</span></div>
+</div>
+<div class="chips" id="chips"></div>
+<div class="thumbs" id="thumbs"></div>
+<div class="info"><h1 id="title">خاتم سوليتير</h1><div class="sub" id="sub">ذهب أصفر عيار 21 · فص زركون</div></div>
+<div class="facts"><div><b id="g">3.2</b><span>غرام</span></div><div><b>21</b><span>عيار</span></div><div><b>البحرين</b><span>الصنع</span></div></div>
+<div class="cmp"><figure><img id="raw" alt=""><figcaption>ما صوّره التاجر</figcaption></figure><figure><img id="fin" alt=""><figcaption>ما يراه الزبون</figcaption></figure></div>
+<div class="note"><b>كيف صار هذا؟</b> قصّ القطعة تلقائياً، تصحيح لون الذهب، خلفية استوديو مع ظل وانعكاس ولمعات، ثم خريطة عمق تجعل الصورة تميل مع إصبعك. كل ذلك على خادم كفو بلا أي خدمة مدفوعة.</div>
+<div class="note">ملاحظة صادقة: هذا «ثلاثي أبعاد إيحائي» — يميل بضع درجات فقط ولا يُظهر ظهر القطعة. للدوران الكامل انظر المستوى 2 و3.</div>
+<div class="cta"><button>أضف إلى السلة</button></div>
+<script>
+const ITEMS = [
+  { key: 'raw_ring', title: 'خاتم سوليتير', sub: 'ذهب أصفر عيار 21 · فص زركون', g: '3.2', looks: ['black_velvet', 'warm_gradient'] },
+  { key: 'gold_bangles', title: 'أساور منقوشة', sub: 'طقم 5 أساور · عيار 21', g: '48.6', looks: ['black_velvet', 'warm_gradient'] },
+  { key: 'gold_earrings', title: 'حلق لؤلؤ', sub: 'ذهب عيار 18 · لؤلؤ طبيعي', g: '4.1', looks: ['black_velvet', 'warm_gradient'] },
+];
+const LOOK_AR = { black_velvet: 'مخمل أسود', warm_gradient: 'تدرّج دافئ', blender_plate: 'استوديو Blender' };
+const A = 'assets/t1/';
+let cur = 0, look = 'black_velvet';
+const cv = document.getElementById('gl');
+const gl = cv.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: true });
+const VS = `attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0.,1.); }`;
+const FS = `precision highp float; varying vec2 uv;
+uniform sampler2D bg, ob, dp; uniform vec2 tilt; uniform vec2 px; uniform float t;
+void main(){
+  vec4 B = texture2D(bg, uv + tilt * 0.010);
+  vec2 o = uv;
+  for (int i = 0; i < 5; i++) { float d = texture2D(dp, o).r; o = uv - tilt * (d - 0.30) * 0.026; }
+  vec4 O = texture2D(ob, o);
+  float dx = texture2D(dp, o + vec2(px.x*3.,0.)).r - texture2D(dp, o - vec2(px.x*3.,0.)).r;
+  float dy = texture2D(dp, o + vec2(0.,px.y*3.)).r - texture2D(dp, o - vec2(0.,px.y*3.)).r;
+  vec3 N = normalize(vec3(-dx*18., dy*18., 1.));
+  vec3 L = normalize(vec3(-tilt.x*1.1, tilt.y*1.1 + .25, 1.));
+  vec3 H = normalize(L + vec3(0.,0.,1.));
+  float spec = pow(max(dot(N,H),0.), 70.);
+  float lum = dot(O.rgb, vec3(.3,.59,.11));
+  // a soft light band that sweeps across the metal as the piece tilts (studio strip-light reflection)
+  float band = exp(-pow((uv.x + uv.y*0.6) - 0.8 - (tilt.x - tilt.y) * 0.55, 2.) * 60.);
+  vec3 gold = vec3(1., .86, .58);
+  vec3 C = O.rgb + gold * (spec * .45 + band * .22) * smoothstep(.15, .7, lum);
+  gl_FragColor = vec4(mix(B.rgb, C, O.a), 1.);
+}`;
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(s); return s; }
+const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
+const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+const U = n => gl.getUniformLocation(pr, n);
+gl.uniform1i(U('bg'), 0); gl.uniform1i(U('ob'), 1); gl.uniform1i(U('dp'), 2);
+const tex = [0,1,2].map(() => gl.createTexture());
+let ready = false;
+function load(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+async function show() {
+  ready = false;
+  const it = ITEMS[cur], b = A + it.key + '_' + look;
+  const [i0, i1, i2] = await Promise.all([load(b + '_bg.jpg'), load(b + '_obj.png'), load(b + '_depth.png')]);
+  [i0, i1, i2].forEach((im, k) => {
+    gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, tex[k]);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  });
+  cv.width = i0.width; cv.height = i0.height; gl.viewport(0, 0, cv.width, cv.height);
+  gl.uniform2f(U('px'), 1 / i0.width, 1 / i0.height);
+  document.getElementById('title').textContent = it.title; document.getElementById('sub').textContent = it.sub; document.getElementById('g').textContent = it.g;
+  document.getElementById('raw').src = A + it.key + '_input.jpg'; document.getElementById('fin').src = b + '.jpg';
+  document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.l === look));
+  document.querySelectorAll('#thumbs button').forEach((c, k) => c.classList.toggle('on', k === cur));
+  ready = true;
+}
+ITEMS[0].looks.forEach(l => { const c = document.createElement('button'); c.className = 'chip'; c.dataset.l = l; c.textContent = LOOK_AR[l]; c.onclick = () => { look = l; show(); }; document.getElementById('chips').appendChild(c); });
+ITEMS.forEach((it, k) => { const b = document.createElement('button'); b.style.backgroundImage = `url(${A}${it.key}_black_velvet.jpg)`; b.onclick = () => { cur = k; show(); }; document.getElementById('thumbs').appendChild(b); });
+// input: drag, gyroscope, idle sway
+let tx = 0, ty = 0, gx = 0, gy = 0, drag = null, lastInput = -1e9, gyro = false;
+const st = document.getElementById('stage');
+st.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, tx, ty }; st.setPointerCapture(e.pointerId); lastInput = performance.now(); askGyro(); });
+st.addEventListener('pointermove', e => { if (!drag) return; const r = st.getBoundingClientRect();
+  tx = Math.max(-1, Math.min(1, drag.tx - (e.clientX - drag.x) / r.width * 2.4)); ty = Math.max(-1, Math.min(1, drag.ty + (e.clientY - drag.y) / r.height * 2.4)); lastInput = performance.now(); document.getElementById('hint').style.opacity = 0; });
+st.addEventListener('pointerup', () => { drag = null; });
+function askGyro() { if (gyro || !window.DeviceOrientationEvent) return; gyro = true;
+  const on = () => addEventListener('deviceorientation', e => { if (e.beta == null) return; tx = Math.max(-1, Math.min(1, -e.gamma / 25)); ty = Math.max(-1, Math.min(1, (e.beta - 45) / 25)); lastInput = performance.now(); });
+  if (DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then(r => r === 'granted' && on()).catch(() => {}); else on(); }
+function frame(t) {
+  if (performance.now() - lastInput > 2500 && !drag) { const s = t / 1000; tx += (Math.sin(s * 0.9) * 0.75 - tx) * 0.04; ty += (Math.sin(s * 0.63) * 0.45 - ty) * 0.04; }
+  gx += (tx - gx) * 0.18; gy += (ty - gy) * 0.18;
+  if (ready) { gl.uniform2f(U('tilt'), gx, gy); gl.uniform1f(U('t'), t / 1000); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  requestAnimationFrame(frame);
+}
+window.__setTilt = (x, y, now) => { tx = x; ty = y; if (now) { gx = x; gy = y; } lastInput = performance.now() + 1e9; };
+show().then(() => requestAnimationFrame(frame));
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KAFO ذهب — مجسم ثلاثي الأبعاد (المستوى 3)</title>
+<link rel="stylesheet" href="gold.css">
+<script type="module" src="vendor/model-viewer.min.js"></script>
+<style>
+  model-viewer { --poster-color: transparent; background: radial-gradient(120% 90% at 50% 40%, #2a241d 0%, #0d0b09 60%, #050403 100%); }
+  model-viewer::part(default-ar-button) { display: none; }
+  .ar { position: absolute; bottom: 12px; inset-inline-end: 12px; font: inherit; font-size: 12px; color: #0D0B09; background: var(--accent); border: 0; border-radius: 20px; padding: 6px 12px; }
+</style>
+</head>
+<body>
+<div class="top"><div class="brand">KAFO<small>ذهب وألماس</small></div><div class="rate">عيار 21 · <b>27.40</b> د.ب/غ</div></div>
+<nav class="nav"><a href="t1.html">١ استوديو من صورة</a><a href="t2.html">٢ دوران 360°</a><a href="t3.html" class="on">٣ مجسم ثلاثي الأبعاد</a></nav>
+<div class="tier">المستوى 3 · مجسم حقيقي يدور في كل الاتجاهات + «جرّبه في مكانك» (AR) على الآيفون</div>
+<div class="stage" id="stage">
+  <model-viewer id="mv" camera-controls touch-action="none" interaction-prompt="none" auto-rotate auto-rotate-delay="2500" rotation-per-second="18deg"
+    environment-image="assets/studio_small_09_1k.hdr" exposure="1.05" tone-mapping="neutral" shadow-intensity="1.1" shadow-softness="0.8"
+    camera-orbit="-25deg 72deg auto" min-camera-orbit="auto 0deg auto" max-camera-orbit="auto 180deg auto" field-of-view="26deg"
+    ar ar-modes="quick-look webxr scene-viewer" ar-scale="fixed">
+    <button slot="ar-button" class="ar">جرّبه في مكانك</button>
+  </model-viewer>
+  <div class="badge" id="badge">ثلاثي الأبعاد</div>
+  <div class="hint" id="hint"><span>اسحب في أي اتجاه · قرّب بإصبعين</span></div>
+</div>
+<div class="chips" id="chips"></div>
+<div class="info"><h1 id="title"></h1><div class="sub" id="sub"></div></div>
+<div class="facts"><div><b id="tri">—</b><span>مثلث</span></div><div><b id="mb">—</b><span>ميغابايت</span></div><div><b>GLB + USDZ</b><span>للويب والآيفون</span></div></div>
+<div class="note" id="note"></div>
+<div class="cta"><button>أضف إلى السلة</button></div>
+<script>
+const MODELS = window.MODELS || [];
+const mv = document.getElementById('mv');
+function pick(m) {
+  mv.src = m.glb; if (m.usdz) mv.setAttribute('ios-src', m.usdz); else mv.removeAttribute('ios-src');
+  document.getElementById('title').textContent = m.title; document.getElementById('sub').textContent = m.sub;
+  document.getElementById('note').textContent = m.note; document.getElementById('tri').textContent = m.tri; document.getElementById('mb').textContent = m.mb;
+  document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.k === m.key));
+}
+mv.addEventListener('camera-change', e => { if (e.detail.source === 'user-interaction') document.getElementById('hint').style.opacity = 0; });
+window.__orbit = (th, ph) => { mv.autoRotate = false; mv.cameraOrbit = `${th}deg ${ph}deg auto`; mv.jumpCameraToGoal(); };
+fetch('assets/t3/models.json').then(r => r.json()).then(list => {
+  list.forEach(m => { const c = document.createElement('button'); c.className = 'chip'; c.dataset.k = m.key; c.textContent = m.label; c.onclick = () => pick(m); document.getElementById('chips').appendChild(c); });
+  pick(list[0]);
+});
+</script>
+</body>
+</html>
